@@ -1,0 +1,59 @@
+name: mvugar-jupyter-de
+
+services:
+  jupyter:
+    container_name: mvugar_jupyter_project
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NB_USER: mvugar_jupyter
+        JUPYTER_PORT: 8880
+        NB_UID: 1000
+    image: jupyter-de:latest
+    restart: unless-stopped
+    ports:
+      - "8887:8880"
+    volumes:
+      - ./mvugar_notebooks:/home/mvugar_jupyter/mvugar_notebooks
+      - jupyter-config:/home/mvugar_jupyter/.jupyter
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - TZ=UTC
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - .env
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+        reservations:
+          cpus: '0.5'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8880/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - mvugar_jupyter_network
+      - mvugar_db_network          # ← DB network-ə qoşulur
+
+volumes:
+  jupyter-config:
+    name: mvugar-jupyter-config
+
+networks:
+  mvugar_jupyter_network:
+    name: mvugar-jupyter-network
+    driver: bridge
+  mvugar_db_network:               # ← xarici network, özü yaratmır
+    external: true
+    name: mvugar-db-network
